@@ -4,7 +4,7 @@ E-commerce Sales & Marketing Analysis
 
 Автор: Bohdan Baran
 Період даних: листопад 2020 - січень 2021
-Дашборд: Переглянути на Tableau Public  https://public.tableau.com/views/sales_17802683681700/E-commerceSalesMarketingPerformance?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link
+Дашборд: Переглянути на Tableau Public  https://public.tableau.com/app/profile/bohdan.b7636/viz/E-commerceSalesMarketingDashboard/E-commerceSalesMarketingPerformance
 
 Яку проблему вирішено
 
