@@ -1,122 +1,117 @@
-E-commerce Sales & Marketing Analysis
+# E-commerce Sales & Marketing Analysis
 
-Комплексний аналіз продажів інтернет-магазину меблів: від сирих даних у BigQuery до інтерактивного дашборду в Tableau.
+Sales and marketing analysis of an online furniture store, from raw data in Google BigQuery to an interactive dashboard in Tableau.
 
-Автор: Bohdan Baran
-Період даних: листопад 2020 - січень 2021
-Дашборд: Переглянути на Tableau Public  https://public.tableau.com/app/profile/bohdan.b7636/viz/E-commerceSalesMarketingDashboard/E-commerceSalesMarketingPerformance
+- **Author:** Bohdan Baran
+- **Data Period:** November 2020 - January 2021
+- **Dashboard:** [View on Tableau Public](https://public.tableau.com/app/profile/bohdan.b7636/viz/E-commerceSalesMarketingDashboard/E-commerceSalesMarketingPerformance)
 
-Яку проблему вирішено
+---
 
-Інтернет-магазин меблів мав розрізнені сирі дані, сесії, замовлення, товари, облікові записи, витрати на рекламу, без єдиної картини того, що насправді рухає бізнес.
+## Business Problem & Objective
 
-Мета проєкту: об'єднати ці джерела в одну аналітичну модель і дати конкретні відповіді на бізнес-питання:
+The online furniture store had fragmented raw data across sessions, orders, products, accounts, and advertising spend, without a unified view of what actually drives the business.
 
+**Project Objective:** Combine these sources into a single analytical model and provide specific answers to core business questions:
+- Where does revenue actually come from (traffic channels, devices, geography)?
+- Can the built-in revenue forecasting model be trusted?
+- Do the data hide systemic issues that are not visible on the surface?
 
-Звідки насправді приходять гроші (канали, пристрої, географія)?
-Чи можна довіряти вбудованій прогнозній моделі виручки?
-Чи приховують дані системні проблеми, непомітні на поверхні?
+---
 
+## Tech Stack & Methods
 
-Стек технологій та методи
+| Stage | Tools | Environment |
+| :--- | :--- | :--- |
+| Data Extraction & Processing | SQL (Google BigQuery), Python (Pandas, NumPy) | Google Colab, GCP |
+| Statistical Analysis | SciPy (Pearson correlation, p-value) | Python |
+| Visualization (EDA) | Matplotlib, Seaborn | Python |
+| Final Dashboard | Tableau | Desktop / Tableau Public |
 
-ЕтапІнструментиСередовищеВивантаження та обробка данихSQL (Google BigQuery), Python (Pandas, NumPy)Google Colab, GCPСтатистичний аналізSciPy (кореляція Пірсона, p-value)PythonВізуалізація (EDA)Matplotlib, SeabornPythonФінальний дашбордTableauDesktop / Tableau Public
+### SQL
+- Multi-table `LEFT JOIN` (5 tables) preserving full funnel granularity: `sessions -> session_params -> orders -> products -> accounts`.
+- **Window Functions:** `LAG()` to calculate month-over-month profit dynamics and growth across product categories; `ROW_NUMBER()` to rank countries by revenue within each month.
+- **CTEs (`WITH ...`):** Structured multi-step queries for building an extended financial matrix and calculating customer retention.
+- **Cohort Analysis:** Calculated Month-over-Month Retention Rate via a table self-join with a 1-month date offset.
+- `NULLIF()` and `COALESCE()` to protect calculations from division by zero and null values.
+- `DATE_TRUNC()` and `DATE_ADD()` for monthly aggregations and cohort step intervals.
 
-SQL:
+### Python (Pandas, NumPy, SciPy)
+- **Data Quality Audit:** Checked for duplicates, hidden missing values (whitespace-only strings), anomalous prices, and `NaN` logic at every funnel stage.
+- **Memory Optimization:** Converted data types (`object -> category`) and filled missing IDs with `-1` to cast to `int64`, cutting RAM usage in half (from `49.3 MB` to `25.0 MB`).
+- **Pivot Tables (`pivot_table`):** Cross-analyzed traffic channels, device types, product categories, and geography.
+- **Pareto Analysis:** Calculated cumulative revenue distribution to identify income concentration.
+- **Correlation Analysis:** Computed Pearson correlation coefficients and built heatmaps across continents, traffic channels, devices, and product categories.
 
+---
 
-Багатотабличні LEFT JOIN (5 таблиць) із повним збереженням бізнес-гранулярності воронки: сесії → параметри сесії → замовлення → товари → облікові записи.
-Віконні функції: LAG() для розрахунку щомісячної динаміки прибутку та зростання окремих категорій товарів; ROW_NUMBER() для рейтингування країн за виручкою всередині кожного місяця.
-CTE (WITH ...) для покрокового структурування складних запитів, розширеної фінансової матриці та розрахунку утримання клієнтів.
-Когортний аналіз: розрахунок Month-over-Month Retention Rate через self-join таблиці зі зміщенням дати на 1 місяць.
-NULLIF() та COALESCE() для захисту розрахунків від ділення на нуль та порожніх значень.
-DATE_TRUNC() та DATE_ADD() для агрегації по місяцях і кроків у когортному аналізі.
+## Key Findings
 
+### Financial Dynamics & Forecast Validation
+- **Net Profit:** November - **7.7M**, December - **9.7M (+26% MoM)**, January - **7.3M**. December growth was driven by the first two weeks of the month (pre-New Year demand), followed by a downward trend.
+- The forecasting model accurately predicts seasonal waves and sales direction, but systematically overestimates absolute revenue figures. **Conclusion:** suitable for planning marketing budgets, but not for inventory procurement.
 
-Python (Pandas, NumPy, SciPy):
+### Geography & Devices
+- **Americas** is the clear sales leader. Correlation across all three continents is high (`r = 0.66-0.69`), proving a shared global seasonality (such as Black Friday) rather than isolated regional markets.
+- **Desktop** and **Mobile** show a strong correlation (`r = 0.81`), meaning marketing campaigns stimulate both platforms equally. **Tablet** sits outside the main trend (`r ≈ 0.50`), with sales appearing largely sporadic.
 
+### Marketing Channels
+- **Organic Search** is the primary traffic driver. A strong correlation between Organic and Paid Search (`r = 0.81`) indicates that paid ads build brand awareness that later converts into organic search traffic. **Social Search** (`r ≈ 0.45`) moves independently of other channels.
 
-Аудит якості даних: пошук дублікатів, прихованих пропусків (рядки з пробілами), аномальних цін та перевірка логіки NaN на кожному етапі воронки.
-Оптимізація пам'яті: конвертація типів (object → category), заповнення пропущених ID маркером -1 для приведення до int64. Використання RAM знижено вдвічі, з 49.3 MB до 25.0 MB.
-Зведені таблиці (pivot_table) для крос-аналізу каналів, пристроїв, категорій товарів і географії.
-Аналіз Парето, розрахунок кумулятивного розподілу виручки для виявлення концентрації доходу.
-Кореляційний аналіз, коефіцієнти Пірсона та теплові карти для континентів, каналів трафіку, пристроїв і категорій.
+### Cross-Sell Potential
+- The strongest category correlation is between **Sofas & armchairs** and storage systems: **Bookcases & shelving units** (`r = 0.66`) and **Cabinets & cupboards** (`r = 0.66`). This provides a direct foundation for product bundles and cross-sell scripts to increase average order value.
 
+### Critical Systemic Issues Found in Data
+- **Guest User Tracking Flaw:** `92%` of sessions lack a `user_id`, which is expected behavior for unauthenticated guests. However, when calculating revenue per user, this entire segment (filled with the technical marker `-1`) appears as a single "user" generating the bulk of store revenue. This is neither a VIP customer nor an anomaly, but a systemic tracking flaw: the site does not distinguish between anonymous buyers. Without unique Client IDs, accurate retention or LTV cannot be calculated.
+- **Hidden Technical Outage:** Overall correlation between traffic and sales is very strong (`r = 0.79, p < 0.05`), yet **4 specific high-traffic days** (`2,800-4,100` sessions) generated zero revenue, pointing to a payment gateway or checkout outage that went unnoticed without statistical analysis.
 
-Основні висновки
+---
 
-Фінансова динаміка та валідація прогнозу
+## Business Recommendations
 
-Чистий прибуток: листопад - 7.7 млн, грудень - 9.7 млн (+26% MoM), січень - 7.3 млн. Грудневе зростання сформувалось у перші два тижні місяця (передноворічний попит), після чого тренд пішов на спад.
+1. **Fix Tracking Logic:** Implement unique Client IDs (based on cookies/sessions) for anonymous users; without this, accurate cohort analytics, LTV, and Retention Rate are impossible.
+2. **Investigate Technical Outage:** Share the 4 identified zero-sales days with the IT team to audit payment gateway logs.
+3. **Introduce Cross-Sell Scripts:** Pass the identified product associations (sofas + storage systems) to the sales team to build bundle offers.
+4. **Adjust Forecast Model Usage:** Use the model for marketing budget planning (accurate seasonality), but avoid relying on its absolute figures for warehouse inventory purchasing.
 
-Прогнозна модель точно вгадує сезонні хвилі й напрямок руху продажів, але систематично завищує абсолютні цифри виручки. Висновок: придатна для планування маркетингових бюджетів, але не для закупівель товару на склад.
+---
 
-Географія та пристрої
+## Repository Structure
 
-Ринок Americas, беззаперечний лідер продажів. Кореляція між усіма трьома континентами висока (r = 0.66–0.69), що доводить єдину глобальну сезонність (наприклад, Black Friday), а не ізольованість ринків.
-
-Desktop і Mobile мають сильну кореляцію (r = 0.81): маркетингові активності однаково стимулюють обидві платформи. Tablet, поза основним трендом (r ≈ 0.50), і продажі через нього радше випадкові.
-
-Маркетингові канали
-
-Organic Search, головний драйвер трафіку. Сильний зв'язок між Organic і Paid Search (r = 0.81) показує, що платна реклама підігріває впізнаваність бренду, яка конвертується в органічний пошук пізніше. Social Search (r ≈ 0.45) розвивається автономно від інших каналів.
-
-Cross-sell потенціал
-
-Найсильніший зв'язок, між категорією Sofas & armchairs і системами зберігання: Bookcases & shelving units (r = 0.66) і Cabinets & cupboards (r = 0.66). Це готова основа для товарних бандлів і скриптів крос-продажів для підвищення середнього чека.
-
-Критичні системні проблеми, виявлені в даних
-
-Вада трекінгу неавторизованих користувачів. У 92% сесій відсутній user_id, звичайна поведінка неавторизованих гостей. Але при розрахунку виручки на користувача весь цей масив (заповнений технічним маркером -1) виглядає як один-єдиний "користувач", що формує левову частку прибутку магазину. Це не VIP-клієнт і не аномалія, це системна вада: сайт не розрізняє анонімних покупців між собою. Без унікальних Client ID неможливо порахувати коректний retention чи LTV.
-
-Невидимий технічний збій. Кореляція між трафіком і продажами загалом дуже сильна (r = 0.79, p < 0.05), але 4 конкретні дні з високою активністю (2800–4100 сесій) дали нульову виручку, явна ознака збою платіжної системи чи кошика, непомітна без окремого статистичного аналізу.
-
-Рекомендації для бізнесу
-
-
-Виправити логіку трекінгу. Впровадити унікальні Client ID (на основі cookies/сесій) для анонімних користувачів, без цього неможлива коректна когортна аналітика, LTV і Retention Rate.
-Розслідувати технічний інцидент. Передати 4 виявлені дні з нульовими продажами IT-команді для аналізу логів платіжного шлюзу.
-Впровадити cross-sell скрипти. Передати знайдені товарні зв'язки (дивани + системи зберігання) відділу продажів для формування пакетних пропозицій.
-Коригувати використання прогнозної моделі. Застосовувати її для планування маркетингових бюджетів (точна сезонність), але не для закупівель на склад (завищує масштаб).
-
-
-Структура репозиторію
-
-
+```text
 ecommerce-sales-analysis/
+├── README.md
+├── notebook/
+│   └── analysis.ipynb
+├── data/
+│   ├── master_dataset.csv
+│   ├── revenue_predict.csv
+│   ├── financial_geo.csv
+│   ├── net_profit_dynamics.csv
+│   └── category_revenue_dynamics.csv
+├── images/
+│   ├── Pareto Analysis Revenue Distribution by User.png
+│   ├── Actual income vs forecast.png
+│   ├── correlation between the number of sessions and sales.png
+│   ├── Sales dynamics by continent.png
+│   ├── Sales dynamics by traffic channel.png
+│   ├── Sales dynamics by device type.png
+│   ├── Heat map of sales correlations between continents.png
+│   ├── Heatmap of sales correlation between traffic channels.png
+│   ├── Cross-device sales correlation.png
+│   └── Sales correlation among the top 5 product categories.png
+└── dashboard/
+    └── sales_dashboard.twbx
+```
 
-README.md
-notebook/analysis.ipynb
-data/master_dataset.csv
-data/revenue_predict.csv
-data/financial_geo.csv
-data/net_profit_dynamics.csv
-data/category_revenue_dynamics.csv
-images/Pareto Analysis Revenue Distribution by User.png
-images/Actual income vs forecast.png
-images/correlation between the number of sessions and sales.png
-images/Sales dynamics by continent.png
-images/Sales dynamics by traffic channel.png
-images/Sales dynamics by device type.png
-images/Heat map of sales correlations between continents.png
-images/Heatmap of sales correlation between traffic channels.png
-images/Cross-device sales correlation.png
-images/Sales correlation among the top 5 product categories.png
-dashboard/sales_dashboard.twbx
+---
 
+## Dashboard Overview
 
+The interactive Tableau dashboard (with a global monthly filter) includes:
+- KPI cards (`Total Revenue`, `Revenue After Ad Spend`, `Forecast Accuracy`)
+- Forecast vs. actual revenue and monthly net profit dynamics
+- Product ranking with `MoM%` and revenue breakdown by traffic channel
+- Top 10 countries by revenue with dynamics
 
-
-
-Дашборд
-
-Інтерактивний Tableau-дашборд з глобальним фільтром по місяцях включає:
-
-
-KPI-картки (Total Revenue, Revenue After Ad Spend, Forecast Accuracy)
-Динаміку прогнозу vs факту та чистого прибутку по місяцях
-Продуктовий рейтинг з MoM% та розподіл виручки по каналах трафіку
-Топ-10 країн за виручкою з динамікою
-
-
-Переглянути дашборд на Tableau Public https://public.tableau.com/views/sales_17802683681700/E-commerceSalesMarketingPerformance?:language=en-US&:sid=&:redirect=auth&:display_count=n&:origin=viz_share_link
+[View Dashboard on Tableau Public](https://public.tableau.com/app/profile/bohdan.b7636/viz/E-commerceSalesMarketingDashboard/E-commerceSalesMarketingPerformance)
